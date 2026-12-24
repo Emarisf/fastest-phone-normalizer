@@ -5,12 +5,14 @@
 // No strings are built per line, so a ~52k-line case stays well inside the
 // 1.9 s cap. main.ts only imports this file, which also avoids paying the
 // TypeScript type-stripping cost on the whole program at startup.
+// Revision: buf.length is cached once (bufLen) for the scan loop.
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 const inputDir = process.env.MAKEFUN_INPUT_DIR || '/input';
 const outputDir = process.env.MAKEFUN_OUTPUT_DIR || '/output';
 const name = readdirSync(inputDir).find((f) => f.endsWith('.in'));
 const buf = readFileSync(inputDir + '/' + name);
+const bufLen = buf.length;
 
 // Calling-code table from RULES.txt (46 codes; +1 is handled on its own
 // because no other code begins with 1). Each pair is [code, packed] where
@@ -33,7 +35,7 @@ for (let i = 0; i < TABLE.length; i += 2) {
   else by3[TABLE[i]] = TABLE[i + 1];
 }
 
-let out = new Uint8Array(buf.length + 1024);
+let out = new Uint8Array(bufLen + 1024);
 let olen = 0;
 const digits = new Uint8Array(128); // digits of the current line, as values
 
@@ -176,7 +178,7 @@ function processLine(start, end) {
 }
 
 let lineStart = 0;
-for (let i = 0; i < buf.length; i++) {
+for (let i = 0; i < bufLen; i++) {
   if (buf[i] === 10) {
     let end = i;
     if (end > lineStart && buf[end - 1] === 13) end--; // CR of a CRLF ending
@@ -184,8 +186,8 @@ for (let i = 0; i < buf.length; i++) {
     lineStart = i + 1;
   }
 }
-if (lineStart < buf.length) {
-  let end = buf.length;
+if (lineStart < bufLen) {
+  let end = bufLen;
   if (end > lineStart && buf[end - 1] === 13) end--;
   processLine(lineStart, end);
 }
